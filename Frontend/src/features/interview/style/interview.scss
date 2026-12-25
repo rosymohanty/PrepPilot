@@ -477,3 +477,11 @@ $severity-low: #3fb950;
         border-color: rgba($severity-low, 0.25);
     }
 }
+.q-card__body {
+    animation: fadeSlide 0.2s ease-out;
+}
+
+@keyframes fadeSlide {
+    from { opacity: 0; transform: translateY(-4px); }
+    to   { opacity: 1; transform: translateY(0); }
+}
