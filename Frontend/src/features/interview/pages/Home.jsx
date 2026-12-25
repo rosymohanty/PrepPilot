@@ -1,14 +1,19 @@
-import React, { useState, useRef, useEffect } from "react"
+import React, { useState, useRef, useEffect, useCallback } from "react"
 import "../style/home.scss"
 import { useInterview } from "../hooks/useInterview.js"
 import { useNavigate } from "react-router"
+import { useAuth } from "../../auth/hooks/useAuth"
 
 const Home = () => {
     const { loading, generateReport, reports, getReports } = useInterview()
+    const { user, handleLogout } = useAuth()
     const [jobDescription, setJobDescription] = useState("")
     const [selfDescription, setSelfDescription] = useState("")
     const [dragActive, setDragActive] = useState(false)
-    const [fileName, setFileName] = useState("")
+    const [resumeFile, setResumeFile] = useState(null) // ✅ keep File in state
+    const [error, setError] = useState("")
+    const [search, setSearch] = useState("")
+    const [scoreFilter, setScoreFilter] = useState("all")
     const resumeInputRef = useRef()
     const navigate = useNavigate()
 
@@ -17,46 +22,132 @@ const Home = () => {
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [])
 
+    const onFileChange = (e) => {
+        const file = e.target.files?.[0] || null
+        setResumeFile(file)
+    }
+
     const handleGenerateReport = async () => {
-        const resumeFile = resumeInputRef.current?.files?.[0]
+        setError("")
         if (!jobDescription.trim()) {
-            alert("Please paste a job description.")
+            setError("Please paste a job description.")
             return
         }
         if (!resumeFile && !selfDescription.trim()) {
-            alert("Please provide a resume or a self-description.")
+            setError("Please provide a resume or a self-description.")
             return
         }
-        const data = await generateReport({ jobDescription, selfDescription, resumeFile })
-        if (data?._id) navigate(`/interview/${data._id}`)
+        const result = await generateReport({ jobDescription, selfDescription, resumeFile })
+        if (result?.success && result.report?._id) {
+            navigate(`/interview/${result.report._id}`)
+        } else {
+            setError(result?.message || "Failed to generate report")
+        }
     }
 
     const onDrop = (e) => {
         e.preventDefault()
         setDragActive(false)
         const file = e.dataTransfer.files?.[0]
-        if (file && resumeInputRef.current) {
-            const dt = new DataTransfer()
-            dt.items.add(file)
-            resumeInputRef.current.files = dt.files
-            setFileName(file.name)
+        if (file) {
+            if (file.type !== "application/pdf") {
+                setError("Only PDF files are allowed.")
+                return
+            }
+            setResumeFile(file)
         }
     }
 
+    const onLogout = async () => {
+        const result = await handleLogout()
+        if (result?.success) navigate("/")
+    }
+
+    const stats = {
+        total: reports.length,
+        avgScore: reports.length
+            ? Math.round(reports.reduce((s, r) => s + (r.matchScore || 0), 0) / reports.length)
+            : 0,
+        bestScore: reports.length
+            ? Math.max(...reports.map(r => r.matchScore || 0))
+            : 0
+    }
+
+    const filteredReports = reports.filter(r => {
+        const matchesSearch = !search || (r.title || "").toLowerCase().includes(search.toLowerCase())
+        const s = r.matchScore || 0
+        const matchesScore =
+            scoreFilter === "all" ? true :
+            scoreFilter === "high" ? s >= 80 :
+            scoreFilter === "mid" ? s >= 60 && s < 80 :
+            s < 60
+        return matchesSearch && matchesScore
+    })
+
     if (loading) {
         return (
-            <main className="loading-screen">
-                <h1>Loading your interview plan...</h1>
-            </main>
+            <div className="home-page">
+                <header className="page-header">
+                    <h1>Create Your Custom <span className="highlight">Interview Plan</span></h1>
+                    <p>Let our AI analyze the job requirements and your unique profile to build a winning strategy.</p>
+                </header>
+                <div className="interview-card">
+                    <div className="interview-card__body">
+                        <div className="panel">
+                            <div className="skeleton skeleton--title" />
+                            <div className="skeleton skeleton--textarea" />
+                        </div>
+                        <div className="panel-divider" />
+                        <div className="panel">
+                            <div className="skeleton skeleton--title" />
+                            <div className="skeleton skeleton--dropzone" />
+                            <div className="skeleton skeleton--textarea" />
+                        </div>
+                    </div>
+                </div>
+            </div>
         )
     }
 
     return (
         <div className="home-page">
-            <header className="page-header">
-                <h1>Create Your Custom <span className="highlight">Interview Plan</span></h1>
-                <p>Let our AI analyze the job requirements and your unique profile to build a winning strategy.</p>
+            <header className="page-header page-header--with-user">
+                <div className="page-header__content">
+                    <h1>Create Your Custom <span className="highlight">Interview Plan</span></h1>
+                    <p>Let our AI analyze the job requirements and your unique profile to build a winning strategy.</p>
+                </div>
+                <div className="user-menu">
+                    <div className="user-menu__avatar">
+                        {user?.username?.[0]?.toUpperCase() || "U"}
+                    </div>
+                    <span className="user-menu__name">{user?.username || "User"}</span>
+                    <button className="logout-btn" onClick={onLogout}>
+                        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+                            <polyline points="16 17 21 12 16 7" />
+                            <line x1="21" y1="12" x2="9" y2="12" />
+                        </svg>
+                        Logout
+                    </button>
+                </div>
             </header>
+
+            {reports.length > 0 && (
+                <section className="stats-grid">
+                    <div className="stat-card">
+                        <span className="stat-card__value">{stats.total}</span>
+                        <span className="stat-card__label">Total Plans</span>
+                    </div>
+                    <div className="stat-card">
+                        <span className="stat-card__value">{stats.avgScore}%</span>
+                        <span className="stat-card__label">Avg Match Score</span>
+                    </div>
+                    <div className="stat-card">
+                        <span className="stat-card__value">{stats.bestScore}%</span>
+                        <span className="stat-card__label">Best Score</span>
+                    </div>
+                </section>
+            )}
 
             <div className="interview-card">
                 <div className="interview-card__body">
@@ -69,6 +160,19 @@ const Home = () => {
                             <h2>Target Job Description</h2>
                             <span className="badge badge--required">Required</span>
                         </div>
+
+                        <div className="sample-chips">
+                            {[
+                                { label: "MERN Stack", text: "Senior MERN Stack Developer with 3+ years experience in React, Node.js, MongoDB, Express. Must know TypeScript, REST APIs, and cloud deployment." },
+                                { label: "Frontend Eng", text: "Frontend Engineer proficient in React, TypeScript, CSS-in-JS, and modern build tools. Experience with design systems and accessibility." },
+                                { label: "Backend Eng", text: "Backend Engineer with strong Node.js, PostgreSQL, Redis, and AWS experience. Familiar with microservices and CI/CD pipelines." }
+                            ].map((s, i) => (
+                                <button key={i} className="sample-chip" onClick={() => setJobDescription(s.text)}>
+                                    {s.label}
+                                </button>
+                            ))}
+                        </div>
+
                         <textarea
                             value={jobDescription}
                             onChange={(e) => setJobDescription(e.target.value)}
@@ -76,7 +180,6 @@ const Home = () => {
                             placeholder={`Paste the full job description here...\ne.g. 'Senior Frontend Engineer at Google requires proficiency in React, TypeScript, and large-scale system design...'`}
                             maxLength={5000}
                         />
-                        {/* FIX: live counter */}
                         <div className="char-counter">{jobDescription.length} / 5000 chars</div>
                     </div>
 
@@ -107,17 +210,17 @@ const Home = () => {
                                     <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="16 16 12 12 8 16" /><line x1="12" y1="12" x2="12" y2="21" /><path d="M20.39 18.39A5 5 0 0 0 18 9h-1.26A8 8 0 1 0 3 16.3" /></svg>
                                 </span>
                                 <p className="dropzone__title">
-                                    {fileName ? fileName : "Click to upload or drag & drop"}
+                                    {resumeFile ? resumeFile.name : "Click to upload or drag & drop"}
                                 </p>
-                                <p className="dropzone__subtitle">PDF or DOCX (Max 5MB)</p>
+                                <p className="dropzone__subtitle">PDF only (Max 3MB)</p>
                                 <input
                                     ref={resumeInputRef}
                                     hidden
                                     type="file"
                                     id="resume"
                                     name="resume"
-                                    accept=".pdf,.docx"
-                                    onChange={(e) => setFileName(e.target.files?.[0]?.name || "")}
+                                    accept=".pdf,application/pdf"
+                                    onChange={onFileChange}
                                 />
                             </label>
                         </div>
@@ -145,6 +248,8 @@ const Home = () => {
                     </div>
                 </div>
 
+                {error && <p className="form-error" style={{ color: "#ff2d78", padding: "0 2rem" }}>{error}</p>}
+
                 <div className="interview-card__footer">
                     <span className="footer-info">AI-Powered Strategy Generation &bull; Approx 30s</span>
                     <button onClick={handleGenerateReport} className="generate-btn">
@@ -156,18 +261,52 @@ const Home = () => {
 
             {reports.length > 0 && (
                 <section className="recent-reports">
-                    <h2>My Recent Interview Plans</h2>
-                    <ul className="reports-list">
-                        {reports.map(report => (
-                            <li key={report._id} className="report-item" onClick={() => navigate(`/interview/${report._id}`)}>
-                                <h3>{report.title || "Untitled Position"}</h3>
-                                <p className="report-meta">Generated on {new Date(report.createdAt).toLocaleDateString()}</p>
-                                <p className={`match-score ${report.matchScore >= 80 ? "score--high" : report.matchScore >= 60 ? "score--mid" : "score--low"}`}>
-                                    Match Score: {report.matchScore}%
-                                </p>
-                            </li>
-                        ))}
-                    </ul>
+                    <div className="recent-reports__header">
+                        <h2>My Recent Interview Plans</h2>
+                        <div className="recent-reports__controls">
+                            <input
+                                type="text"
+                                className="search-input"
+                                placeholder="Search by title..."
+                                value={search}
+                                onChange={(e) => setSearch(e.target.value)}
+                            />
+                            <div className="filter-pills">
+                                {["all", "high", "mid", "low"].map(f => (
+                                    <button
+                                        key={f}
+                                        className={`filter-pill ${scoreFilter === f ? "filter-pill--active" : ""}`}
+                                        onClick={() => setScoreFilter(f)}
+                                    >
+                                        {f === "all" ? "All" : f === "high" ? "80%+" : f === "mid" ? "60–79%" : "<60%"}
+                                    </button>
+                                ))}
+                            </div>
+                        </div>
+                    </div>
+
+                    {filteredReports.length === 0 ? (
+                        <p className="no-results">No reports match your search.</p>
+                    ) : (
+                        <ul className="reports-list">
+                            {filteredReports.map(report => {
+                                const score = report.matchScore ?? 0
+                                return (
+                                    <li key={report._id} className="report-item" onClick={() => navigate(`/interview/${report._id}`)}>
+                                        <div className="report-item__top">
+                                            <h3>{report.title || "Untitled Position"}</h3>
+                                            <span className={`match-badge ${score >= 80 ? "match-badge--high" : score >= 60 ? "match-badge--mid" : "match-badge--low"}`}>
+                                                {score}%
+                                            </span>
+                                        </div>
+                                        <p className="report-meta">
+                                            Generated on {new Date(report.createdAt).toLocaleDateString()}
+                                        </p>
+                                    </li>
+                                )
+                            })}
+                        </ul>
+                    )}
                 </section>
             )}
 
@@ -175,6 +314,14 @@ const Home = () => {
                 <a href="#">Privacy Policy</a>
                 <a href="#">Terms of Service</a>
                 <a href="#">Help Center</a>
+                <button className="logout-btn" onClick={onLogout}>
+                    <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                        <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+                        <polyline points="16 17 21 12 16 7" />
+                        <line x1="21" y1="12" x2="9" y2="12" />
+                    </svg>
+                    Logout
+                </button>
             </footer>
         </div>
     )

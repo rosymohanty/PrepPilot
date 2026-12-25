@@ -2,7 +2,8 @@ import axios from "axios"
 
 const api = axios.create({
     baseURL: import.meta.env.PROD ? "" : "http://localhost:3000",
-    withCredentials: true
+    withCredentials: true,
+    timeout: 15000 // 15s — prevents infinite "Loading..." on cold starts / dead backend
 })
 
 export async function register({ username, email, password }) {
@@ -16,7 +17,8 @@ export async function login({ email, password }) {
 }
 
 export async function logout() {
-    const response = await api.get("/api/auth/logout")
+    // ✅ matches backend: POST /api/auth/logout (auth middleware required)
+    const response = await api.post("/api/auth/logout")
     return response.data
 }
 

@@ -7,7 +7,8 @@ const COOKIE_OPTIONS = {
     httpOnly: true,
     sameSite: "lax",
     secure: process.env.NODE_ENV === "production",
-    maxAge: 24 * 60 * 60 * 1000 // 1 day
+    maxAge: 24 * 60 * 60 * 1000, // 1 day
+    path: "/"
 }
 
 async function registerUserController(req, res) {
@@ -47,8 +48,11 @@ async function registerUserController(req, res) {
 async function loginUserController(req, res) {
     try {
         const { email, password } = req.body
-        const user = await userModel.findOne({ email })
+        if (!email || !password) {
+            return res.status(400).json({ message: "Please provide email and password" })
+        }
 
+        const user = await userModel.findOne({ email })
         if (!user) {
             return res.status(400).json({ message: "Invalid email or password" })
         }
@@ -79,9 +83,19 @@ async function logoutUserController(req, res) {
     try {
         const token = req.cookies.token
         if (token) {
-            await tokenBlacklistModel.create({ token })
+            // avoid duplicate-key errors if same token logged out twice
+            await tokenBlacklistModel.updateOne(
+                { token },
+                { $setOnInsert: { token } },
+                { upsert: true }
+            )
         }
-        res.clearCookie("token")
+        res.clearCookie("token", {
+            httpOnly: true,
+            sameSite: "lax",
+            secure: process.env.NODE_ENV === "production",
+            path: "/"
+        })
         res.status(200).json({ message: "User logged out successfully" })
     } catch (err) {
         console.error("logoutUserController:", err)
@@ -91,7 +105,7 @@ async function logoutUserController(req, res) {
 
 async function getMeController(req, res) {
     try {
-        const user = await userModel.findById(req.user.id)
+        const user = await userModel.findById(req.user.id).select("-password")
         if (!user) {
             return res.status(404).json({ message: "User not found." })
         }

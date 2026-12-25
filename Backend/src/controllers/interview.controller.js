@@ -2,16 +2,14 @@ const pdfParse = require("pdf-parse")
 const { generateInterviewReport, generateResumePdf } = require("../services/ai.service")
 const interviewReportModel = require("../models/interviewReport.model")
 
-/**
- * @description Controller to generate interview report based on user self description, resume and job description.
- */
 async function generateInterViewReportController(req, res) {
     try {
         if (!req.file) {
             return res.status(400).json({ message: "Resume file is required." })
         }
 
-        const resumeContent = await (new pdfParse.PDFParse(Uint8Array.from(req.file.buffer))).getText()
+        // pdf-parse exports a FUNCTION, not a class
+        const resumeContent = await pdfParse(req.file.buffer)
         const { selfDescription, jobDescription } = req.body
 
         if (!jobDescription) {
@@ -42,13 +40,13 @@ async function generateInterViewReportController(req, res) {
     }
 }
 
-/**
- * @description Controller to get interview report by interviewId.
- */
 async function getInterviewReportByIdController(req, res) {
     try {
         const { interviewId } = req.params
-        const interviewReport = await interviewReportModel.findOne({ _id: interviewId, user: req.user.id })
+        const interviewReport = await interviewReportModel.findOne({
+            _id: interviewId,
+            user: req.user.id
+        })
 
         if (!interviewReport) {
             return res.status(404).json({ message: "Interview report not found." })
@@ -64,9 +62,6 @@ async function getInterviewReportByIdController(req, res) {
     }
 }
 
-/**
- * @description Controller to get all interview reports of logged in user.
- */
 async function getAllInterviewReportsController(req, res) {
     try {
         const interviewReports = await interviewReportModel
@@ -84,13 +79,9 @@ async function getAllInterviewReportsController(req, res) {
     }
 }
 
-/**
- * @description Controller to generate resume PDF based on user self description, resume and job description.
- */
 async function generateResumePdfController(req, res) {
     try {
         const { interviewReportId } = req.params
-        // FIX: verify ownership
         const interviewReport = await interviewReportModel.findOne({
             _id: interviewReportId,
             user: req.user.id
@@ -105,12 +96,16 @@ async function generateResumePdfController(req, res) {
 
         res.set({
             "Content-Type": "application/pdf",
-            "Content-Disposition": `attachment; filename=resume_${interviewReportId}.pdf`
+            "Content-Disposition": `attachment; filename=resume_${interviewReportId}.pdf`,
+            "Content-Length": pdfBuffer.length
         })
-        res.send(pdfBuffer)
+        res.end(pdfBuffer)
     } catch (err) {
         console.error("generateResumePdfController:", err)
-        res.status(500).json({ message: "Failed to generate resume PDF." })
+        // headers may not be sent yet if generation failed
+        if (!res.headersSent) {
+            res.status(500).json({ message: "Failed to generate resume PDF." })
+        }
     }
 }
 

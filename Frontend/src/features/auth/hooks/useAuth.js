@@ -1,6 +1,6 @@
-import { useContext, useEffect } from "react"
+import { useContext } from "react"
 import { AuthContext } from "../auth.context"
-import { login, register, logout, getMe } from "../services/auth.api"
+import { login, register, logout } from "../services/auth.api"
 
 export const useAuth = () => {
     const context = useContext(AuthContext)
@@ -11,9 +11,15 @@ export const useAuth = () => {
         setLoading(true)
         try {
             const data = await login({ email, password })
-            if (data?.user) setUser(data.user)
+            if (data?.user) {
+                setUser(data.user)
+                return { success: true }
+            }
+            return { success: false, message: "Login failed" }
         } catch (err) {
-            console.error(err.response?.data?.message || err.message)
+            const message = err.response?.data?.message || err.message
+            console.error(message)
+            return { success: false, message }
         } finally {
             setLoading(false)
         }
@@ -23,9 +29,15 @@ export const useAuth = () => {
         setLoading(true)
         try {
             const data = await register({ username, email, password })
-            if (data?.user) setUser(data.user)
+            if (data?.user) {
+                setUser(data.user)
+                return { success: true }
+            }
+            return { success: false, message: "Registration failed" }
         } catch (err) {
-            console.error(err.response?.data?.message || err.message)
+            const message = err.response?.data?.message || err.message
+            console.error(message)
+            return { success: false, message }
         } finally {
             setLoading(false)
         }
@@ -36,26 +48,14 @@ export const useAuth = () => {
         try {
             await logout()
             setUser(null)
+            return { success: true }
         } catch (err) {
             console.error(err.response?.data?.message || err.message)
+            return { success: false, message: err.response?.data?.message || err.message }
         } finally {
             setLoading(false)
         }
     }
-
-    useEffect(() => {
-        const getAndSetUser = async () => {
-            try {
-                const data = await getMe()
-                setUser(data?.user ?? null)
-            } catch {
-                setUser(null)
-            } finally {
-                setLoading(false)
-            }
-        }
-        getAndSetUser()
-    }, [])
 
     return { user, loading, handleRegister, handleLogin, handleLogout }
 }

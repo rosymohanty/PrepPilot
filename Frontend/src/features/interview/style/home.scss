@@ -1,3 +1,4 @@
+@use "sass:color";
 // ── Variables ────────────────────────────────────────────────────────────────
 $bg-page:        #0d1117;
 $bg-card:        #161b22;
@@ -21,7 +22,6 @@ $font-stack:     system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Robot
     background-color: $bg-page;
     color: $text-primary;
     font-family: $font-stack;
-
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -51,6 +51,97 @@ $font-stack:     system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Robot
 
     .highlight {
         color: $accent;
+    }
+
+    &--with-user {
+        width: 100%;
+        max-width: 900px;
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 1.5rem;
+
+        &__content {
+            text-align: left;
+        }
+
+        h1, p {
+            text-align: left;
+        }
+
+        p {
+            margin: 0;
+        }
+    }
+}
+
+// ── User Menu ────────────────────────────────────────────────────────────────
+.user-menu {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.5rem 0.75rem;
+    background: $bg-card;
+    border: 1px solid $border-color;
+    border-radius: 2rem;
+    flex-shrink: 0;
+
+    &__avatar {
+        width: 32px;
+        height: 32px;
+        border-radius: 50%;
+        background: linear-gradient(135deg, $accent, darken($accent, 15%));
+        color: #fff;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-weight: 700;
+        font-size: 0.85rem;
+    }
+
+    &__name {
+        font-size: 0.85rem;
+        font-weight: 500;
+        color: $text-primary;
+        max-width: 120px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+}
+
+// ── Stats Grid ───────────────────────────────────────────────────────────────
+.stats-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 0.75rem;
+    width: 100%;
+    max-width: 900px;
+}
+
+.stat-card {
+    background: $bg-card;
+    border: 1px solid $border-color;
+    border-radius: 0.75rem;
+    padding: 1rem 1.25rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+
+    &__value {
+        font-size: 1.5rem;
+        font-weight: 800;
+        background: linear-gradient(135deg, $accent, $accent-alt);
+        -webkit-background-clip: text;
+        background-clip: text;
+        color: transparent;
+    }
+
+    &__label {
+        font-size: 0.75rem;
+        color: $text-muted;
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
     }
 }
 
@@ -131,13 +222,8 @@ $font-stack:     system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Robot
         transition: border-color 0.2s;
         line-height: 1.5;
 
-        &::placeholder {
-            color: $text-muted;
-        }
-
-        &:focus {
-            border-color: $accent;
-        }
+        &::placeholder { color: $text-muted; }
+        &:focus { border-color: $accent; }
 
         &--short {
             flex: unset;
@@ -195,6 +281,31 @@ $font-stack:     system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Robot
     margin-bottom: 0.25rem;
 }
 
+// ── Sample Chips ──────────────────────────────────────────────────────────────
+.sample-chips {
+    display: flex;
+    gap: 0.4rem;
+    flex-wrap: wrap;
+    margin-bottom: 0.5rem;
+}
+
+.sample-chip {
+    background: $bg-panel;
+    border: 1px solid $border-color;
+    color: $text-muted;
+    padding: 0.3rem 0.7rem;
+    border-radius: 2rem;
+    font-size: 0.75rem;
+    cursor: pointer;
+    transition: all 0.2s;
+
+    &:hover {
+        border-color: $accent;
+        color: $accent;
+        background: rgba($accent, 0.08);
+    }
+}
+
 // ── Dropzone ──────────────────────────────────────────────────────────────────
 .upload-section {
     display: flex;
@@ -218,6 +329,12 @@ $font-stack:     system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Robot
     &:hover {
         border-color: $accent;
         background-color: rgba($accent, 0.05);
+    }
+
+    &--active {
+        border-color: $accent;
+        background-color: rgba($accent, 0.08);
+        transform: scale(1.01);
     }
 
     &__icon {
@@ -255,9 +372,7 @@ $font-stack:     system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Robot
         background-color: $border-color;
     }
 
-    span {
-        white-space: nowrap;
-    }
+    span { white-space: nowrap; }
 }
 
 // ── Self Description ──────────────────────────────────────────────────────────
@@ -289,9 +404,7 @@ $font-stack:     system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Robot
         color: #8ab4f8;
         line-height: 1.5;
 
-        strong {
-            color: $text-primary;
-        }
+        strong { color: $text-primary; }
     }
 }
 
@@ -311,53 +424,180 @@ $font-stack:     system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Robot
     transition: opacity 0.2s, transform 0.1s;
     font-family: $font-stack;
 
-    &:hover {
-        opacity: 0.9;
-    }
-
-    &:active {
-        transform: scale(0.98);
-    }
+    &:hover { opacity: 0.9; }
+    &:active { transform: scale(0.98); }
 }
 
-.recent-reports{
+// ── Recent Reports ────────────────────────────────────────────────────────────
+.recent-reports {
     display: flex;
     flex-direction: column;
     gap: 0.75rem;
     width: 100%;
     max-width: 900px;
 
-    .reports-list{
+    &__header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 0.75rem;
+    }
+
+    &__controls {
+        display: flex;
+        gap: 0.5rem;
+        align-items: center;
+        flex-wrap: wrap;
+    }
+
+    .reports-list {
         display: flex;
         gap: 0.75rem;
         flex-wrap: wrap;
 
-        .report-item{
+        .report-item {
             background-color: $bg-card;
             border: 1px solid $border-color;
             border-radius: 0.5rem;
             padding: 1rem;
             flex: 1;
+            min-width: 240px;
             display: flex;
             flex-direction: column;
             gap: 0.5rem;
             cursor: pointer;
-            flex-shrink: 0;
+            transition: transform 0.15s, border-color 0.15s;
+
+            &:hover {
+                transform: translateY(-2px);
+                border-color: $accent;
+            }
+
+            &__top {
+                display: flex;
+                align-items: flex-start;
+                justify-content: space-between;
+                gap: 0.5rem;
+            }
 
             .match-score {
                 font-size: 0.8rem;
                 font-weight: 600;
                 color: $accent;
-                align-items: flex-start;
             }
         }
     }
 }
 
+// ── Search & Filter ───────────────────────────────────────────────────────────
+.search-input {
+    background: $bg-input;
+    border: 1px solid $border-color;
+    border-radius: 0.5rem;
+    padding: 0.5rem 0.85rem;
+    color: $text-primary;
+    font-size: 0.85rem;
+    outline: none;
+    min-width: 200px;
+
+    &::placeholder { color: $text-muted; }
+    &:focus { border-color: $accent; }
+}
+
+.filter-pills {
+    display: flex;
+    gap: 0.25rem;
+}
+
+.filter-pill {
+    background: transparent;
+    border: 1px solid $border-color;
+    color: $text-muted;
+    padding: 0.4rem 0.75rem;
+    border-radius: 2rem;
+    font-size: 0.75rem;
+    cursor: pointer;
+    transition: all 0.2s;
+
+    &:hover {
+        color: $text-primary;
+        border-color: lighten($border-color, 8%);
+    }
+
+    &--active {
+        background: rgba($accent, 0.12);
+        border-color: $accent;
+        color: $accent;
+    }
+}
+
+// ── Match Badge ───────────────────────────────────────────────────────────────
+.match-badge {
+    font-size: 0.7rem;
+    font-weight: 700;
+    padding: 0.15rem 0.5rem;
+    border-radius: 0.3rem;
+    flex-shrink: 0;
+
+    &--high { color: #3fb950; background: rgba(#3fb950, 0.12); }
+    &--mid  { color: #f5a623; background: rgba(#f5a623, 0.12); }
+    &--low  { color: #ff4d4d; background: rgba(#ff4d4d, 0.12); }
+}
+
+.no-results {
+    color: $text-muted;
+    font-size: 0.85rem;
+    text-align: center;
+    padding: 1.5rem 0;
+}
+
+// ── Logout Button ─────────────────────────────────────────────────────────────
+.logout-btn {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    background: transparent;
+    border: 1px solid $border-color;
+    color: $text-muted;
+    font-family: $font-stack;
+    font-size: 0.8rem;
+    padding: 0.4rem 0.85rem;
+    border-radius: 0.5rem;
+    cursor: pointer;
+    transition: all 0.2s;
+
+    svg { transition: transform 0.2s; }
+
+    &:hover {
+        border-color: $accent;
+        color: $accent;
+        background-color: rgba($accent, 0.08);
+        svg { transform: translateX(2px); }
+    }
+}
+
+// ── Skeleton Loading ──────────────────────────────────────────────────────────
+.skeleton {
+    background: linear-gradient(90deg, $bg-panel 0%, lighten($bg-panel, 6%) 50%, $bg-panel 100%);
+    background-size: 200% 100%;
+    animation: shimmer 1.4s infinite;
+    border-radius: 0.5rem;
+
+    &--title    { height: 20px; width: 40%; }
+    &--textarea { height: 160px; width: 100%; margin-top: 0.75rem; }
+    &--dropzone { height: 120px; width: 100%; margin-top: 0.75rem; }
+}
+
+@keyframes shimmer {
+    0%   { background-position: -200% 0; }
+    100% { background-position: 200% 0; }
+}
 
 // ── Page Footer ───────────────────────────────────────────────────────────────
 .page-footer {
     display: flex;
+    align-items: center;
     gap: 1.5rem;
 
     a {
@@ -366,23 +606,6 @@ $font-stack:     system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Robot
         text-decoration: none;
         transition: color 0.2s;
 
-        &:hover {
-            color: $text-primary;
-        }
-    }
-}
-.dropzone--active {
-    border-color: $accent;
-    background-color: rgba($accent, 0.08);
-    transform: scale(1.01);
-    transition: all 0.2s;
-}
-
-.report-item {
-    transition: transform 0.15s, border-color 0.15s;
-
-    &:hover {
-        transform: translateY(-2px);
-        border-color: $accent;
+        &:hover { color: $text-primary; }
     }
 }
