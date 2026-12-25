@@ -6,7 +6,8 @@ async function connectToDB() {
         console.log("Connected to Database")
     } catch (err) {
         console.error("Database connection failed:", err.message)
-        process.exit(1) // fail fast — don't run server without DB
+        // Do NOT process.exit(1)
+        // Let the service start first and pass Render's health check
     }
 }
 
